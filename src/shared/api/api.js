@@ -5,6 +5,14 @@ const api = axios.create({
     baseURL: "https://dummyjson.com",
 });
 
+api.interceptors.request.use(config => {
+    const token = localStorage.getItem("token");
+    if (!token) return config;
+    config.headers.Authorization = `Bearer ${token}`;
+
+    return config;
+});
+
 // {
 //   "id": 1,
 //   "username": "emilys",
@@ -15,7 +23,7 @@ const api = axios.create({
 // }
 export const loginUser = createAsyncThunk("auth/login", async (credentials, thunkAPI) => {
     try {
-        const response = await api.get("/auth/login", credentials);
+        const response = await api.post("/auth/login", credentials);
         return response.data;
     } catch (error) {
         return thunkAPI.rejectWithValue(error.response?.data?.message ?? "Не вдалося увійти");
@@ -25,13 +33,9 @@ export const loginUser = createAsyncThunk("auth/login", async (credentials, thun
 export const getProfile = createAsyncThunk("auth/getProfile", async (_, thunkAPI) => {
     const token = thunkAPI.getState().auth.token;
     try {
-        const response = await api.get("/auth/me", {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-        });
+        const response = await api.get("/auth/me");
         return response.data;
     } catch (error) {
         return thunkAPI.rejectWithValue(error.response?.data?.message ?? "Не вдалося завантажити профіль");
-    }
+    };
 });
